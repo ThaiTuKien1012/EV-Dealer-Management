@@ -1,0 +1,92 @@
+/**
+ * Application constants
+ */
+
+export const USER_ROLES = {
+  ADMIN: 'ADMIN',
+  MANAGER: 'MANAGER',
+  STAFF: 'STAFF',
+};
+
+export const USER_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+export const DEALERSHIP_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+export const VEHICLE_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+export const ORDER_STATUS = {
+  DRAFT: 'DRAFT',
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  CANCELLED: 'CANCELLED',
+  DELIVERED: 'DELIVERED',
+};
+
+export const QUOTATION_STATUS = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+  ACCEPTED: 'ACCEPTED',
+  EXPIRED: 'EXPIRED',
+};
+
+export const CONTRACT_STATUS = {
+  DRAFT: 'DRAFT',
+  SIGNED: 'SIGNED',
+  CANCELLED: 'CANCELLED',
+};
+
+export const TEST_DRIVE_STATUS = {
+  BOOKED: 'BOOKED',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+};
+
+export const FEEDBACK_TYPE = {
+  FEEDBACK: 'FEEDBACK',
+  COMPLAINT: 'COMPLAINT',
+};
+
+export const FEEDBACK_CHANNEL = {
+  ONLINE: 'ONLINE',
+  OFFLINE: 'OFFLINE',
+};
+
+export const FEEDBACK_STATUS = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESOLVED: 'RESOLVED',
+  REJECTED: 'REJECTED',
+};
+
+export const DELIVERY_STATUS = {
+  PENDING: 'PENDING',
+  IN_TRANSIT: 'IN_TRANSIT',
+  DELIVERED: 'DELIVERED',
+  DELAYED: 'DELAYED',
+};
+
+export const SALES_TARGET_TYPE = {
+  DEALERSHIP: 'DEALERSHIP',
+  STAFF: 'STAFF',
+};
+
+export const PROMOTION_STATUS = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+export const CUSTOMER_TYPE = {
+  LEAD: 'LEAD',
+  PROSPECT: 'PROSPECT',
+  CUSTOMER: 'CUSTOMER',
+};
+

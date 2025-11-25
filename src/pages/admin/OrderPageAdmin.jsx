@@ -10,6 +10,13 @@ import TextInput from '../../components/TextInput';
 import Select from '../../components/Select';
 import SearchInput from '../../components/SearchInput';
 import { 
+  getOrders, 
+  getCustomers, 
+  getVehicles,
+  getCustomerById,
+  getVehicleById 
+} from '../../data/dataService';
+import { 
   canTransitionStatus, 
   processInventoryDeduction, 
   restoreInventory,
@@ -40,36 +47,14 @@ const OrderPage = () => {
 
   const methods = useForm();
 
-  // Mock data
-  const mockCustomers = [
-    { id: 1, name: 'John Doe', phone: '123-456-7890', email: 'john@example.com' },
-    { id: 2, name: 'Jane Smith', phone: '234-567-8901', email: 'jane@example.com' },
-    { id: 3, name: 'Bob Johnson', phone: '345-678-9012', email: 'bob@example.com' },
-    { id: 4, name: 'Alice Brown', phone: '456-789-0123', email: 'alice@example.com' },
-  ];
-
-  const mockVehicles = [
-    { id: 1, model: 'Tesla Model 3', variant: 'Standard', price: 35000, stock: 10 },
-    { id: 2, model: 'Tesla Model Y', variant: 'Performance', price: 55000, stock: 8 },
-    { id: 3, model: 'Tesla Model S', variant: 'Plaid', price: 95000, stock: 5 },
-  ];
-
-  const mockOrders = [
-    { id: 'ORD-001', customerId: 1, customer: 'John Doe', vehicleId: 1, vehicle: 'Tesla Model 3', qty: 1, unitPrice: 35000, discount: 0, total: 35000, status: 'Pending', date: '2024-01-15', deliveryDate: '2024-02-15', paymentMethod: 'Cash', phone: '123-456-7890', email: 'john@example.com' },
-    { id: 'ORD-002', customerId: 2, customer: 'Jane Smith', vehicleId: 2, vehicle: 'Tesla Model Y', qty: 1, unitPrice: 55000, discount: 5, total: 52250, status: 'Confirmed', date: '2024-01-14', deliveryDate: '2024-02-14', paymentMethod: 'Installment', phone: '234-567-8901', email: 'jane@example.com' },
-    { id: 'ORD-003', customerId: 3, customer: 'Bob Johnson', vehicleId: 1, vehicle: 'Tesla Model 3', qty: 2, unitPrice: 35000, discount: 0, total: 70000, status: 'Delivered', date: '2024-01-13', deliveryDate: '2024-02-13', paymentMethod: 'Cash', phone: '345-678-9012', email: 'bob@example.com' },
-    { id: 'ORD-004', customerId: 4, customer: 'Alice Brown', vehicleId: 3, vehicle: 'Tesla Model S', qty: 1, unitPrice: 95000, discount: 10, total: 85500, status: 'Pending', date: '2024-01-12', deliveryDate: '2024-02-12', paymentMethod: 'Installment', phone: '456-789-0123', email: 'alice@example.com' },
-    { id: 'ORD-005', customerId: 1, customer: 'John Doe', vehicleId: 2, vehicle: 'Tesla Model Y', qty: 1, unitPrice: 55000, discount: 0, total: 55000, status: 'Cancelled', date: '2024-01-11', deliveryDate: '2024-02-11', paymentMethod: 'Cash', phone: '123-456-7890', email: 'john@example.com' },
-    { id: 'ORD-006', customerId: 2, customer: 'Jane Smith', vehicleId: 1, vehicle: 'Tesla Model 3', qty: 3, unitPrice: 35000, discount: 0, total: 105000, status: 'Confirmed', date: '2024-01-10', deliveryDate: '2024-02-10', paymentMethod: 'Installment', phone: '234-567-8901', email: 'jane@example.com' },
-    { id: 'ORD-007', customerId: 3, customer: 'Bob Johnson', vehicleId: 2, vehicle: 'Tesla Model Y', qty: 1, unitPrice: 55000, discount: 0, total: 55000, status: 'Delivered', date: '2024-01-09', deliveryDate: '2024-02-09', paymentMethod: 'Cash', phone: '345-678-9012', email: 'bob@example.com' },
-    { id: 'ORD-008', customerId: 4, customer: 'Alice Brown', vehicleId: 1, vehicle: 'Tesla Model 3', qty: 1, unitPrice: 35000, discount: 0, total: 35000, status: 'Pending', date: '2024-01-08', deliveryDate: '2024-02-08', paymentMethod: 'Cash', phone: '456-789-0123', email: 'alice@example.com' },
-    { id: 'ORD-009', customerId: 1, customer: 'John Doe', vehicleId: 3, vehicle: 'Tesla Model S', qty: 1, unitPrice: 95000, discount: 5, total: 90250, status: 'Confirmed', date: '2024-01-07', deliveryDate: '2024-02-07', paymentMethod: 'Installment', phone: '123-456-7890', email: 'john@example.com' },
-    { id: 'ORD-010', customerId: 2, customer: 'Jane Smith', vehicleId: 2, vehicle: 'Tesla Model Y', qty: 2, unitPrice: 55000, discount: 0, total: 110000, status: 'Delivered', date: '2024-01-06', deliveryDate: '2024-02-06', paymentMethod: 'Cash', phone: '234-567-8901', email: 'jane@example.com' },
-  ];
+  // Get data from dataService with role-based filtering
+  const allOrders = getOrders(currentUser?.role || 'Admin', currentUser?.id || 1, currentUser?.dealership || null);
+  const allCustomers = getCustomers(currentUser?.role || 'Admin', currentUser?.id || 1, currentUser?.dealership || null);
+  const allVehicles = getVehicles(currentUser?.role || 'Admin', currentUser?.dealership || null);
 
   useEffect(() => {
-    setOrders(mockOrders);
-  }, []);
+    setOrders(allOrders);
+  }, [allOrders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -95,8 +80,8 @@ const OrderPage = () => {
 
   const handleEditOrder = (order) => {
     setEditingOrder(order);
-    const customer = mockCustomers.find((c) => c.id === order.customerId);
-    const vehicle = mockVehicles.find((v) => v.id === order.vehicleId);
+    const customer = getCustomerById(order.customerId);
+    const vehicle = getVehicleById(order.vehicleId);
     setSelectedCustomer(customer);
     setSelectedVehicle(vehicle);
     methods.reset({
@@ -164,8 +149,8 @@ const OrderPage = () => {
   const handleFormSubmit = (data) => {
     setValidationErrors([]);
     
-    const vehicle = mockVehicles.find((v) => v.model === data.vehicle);
-    const customer = mockCustomers.find((c) => c.name === data.customer);
+    const vehicle = allVehicles.find((v) => v.model === data.vehicle);
+    const customer = allCustomers.find((c) => c.name === data.customer);
     
     if (!vehicle || !customer) {
       setValidationErrors(['Please select valid vehicle and customer']);
@@ -430,9 +415,9 @@ const OrderPage = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">Customer</label>
               <SearchInput
                 placeholder="Search customer..."
-                results={mockCustomers.map((c) => ({ id: c.id, name: c.name }))}
+                results={allCustomers.map((c) => ({ id: c.id, name: c.name }))}
                 onSelect={(item) => {
-                  const customer = mockCustomers.find((c) => c.id === item.id);
+                  const customer = allCustomers.find((c) => c.id === item.id);
                   setSelectedCustomer(customer);
                   methods.setValue('customer', customer.name);
                 }}
@@ -443,9 +428,9 @@ const OrderPage = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">Vehicle</label>
               <SearchInput
                 placeholder="Search vehicle..."
-                results={mockVehicles.map((v) => ({ id: v.id, name: `${v.model} - $${v.price.toLocaleString()} (Stock: ${v.stock})` }))}
+                results={allVehicles.map((v) => ({ id: v.id, name: `${v.model} ${v.variant || ''} - $${v.price.toLocaleString()}` }))}
                 onSelect={(item) => {
-                  const vehicle = mockVehicles.find((v) => v.id === item.id);
+                  const vehicle = allVehicles.find((v) => v.id === item.id);
                   setSelectedVehicle(vehicle);
                   methods.setValue('vehicle', vehicle.model);
                 }}

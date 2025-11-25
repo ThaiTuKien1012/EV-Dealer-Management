@@ -3,40 +3,50 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import Card from '../components/Card';
 import Button from '../components/ui/Button';
-import Modal from '../components/Modal';
+import Modal from '../components/ui/Modal';
 import DataTable from '../components/ui/DataTable';
 import Input from '../components/ui/Input';
-import Textarea from '../components/Textarea';
-import Select from '../components/Select';
+import Textarea from '../components/ui/Textarea';
+import Select from '../components/ui/Select';
 import StatusBadge from '../components/ui/badge/StatusBadge';
-import { FiCalendar, FiClock, FiMapPin, FiUser, FiCheck, FiX } from 'react-icons/fi';
+import { fetchTestDriveBookings } from '../services/testDrivesService';
+import { useToast } from '../components/notifications/ToastProvider';
+import { FiCalendar, FiClock, FiMapPin, FiUser, FiCheck, FiX, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { fadeInVariants } from '../lib/animations';
 
 const TestDriveBookingPage = () => {
   const { currentUser } = useAuth();
+  const { success, error } = useToast();
   const [view, setView] = useState('list'); // 'list' or 'calendar'
   const [bookings, setBookings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
   const [step, setStep] = useState(1);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
 
   const mockVehicles = [
     { id: 1, model: 'Tesla Model 3', image: 'https://via.placeholder.com/300x200?text=Tesla+Model+3', range: '400 km', power: '250 kW' },
     { id: 2, model: 'Tesla Model Y', image: 'https://via.placeholder.com/300x200?text=Tesla+Model+Y', range: '480 km', power: '350 kW' },
   ];
 
-  const mockBookings = [
-    { id: 'TD-001', customerName: 'John Doe', vehicle: 'Tesla Model 3', date: '2024-01-20', time: '09:00-10:00', location: 'Dealership A', status: 'Confirmed' },
-    { id: 'TD-002', customerName: 'Jane Smith', vehicle: 'Tesla Model Y', date: '2024-01-20', time: '14:00-15:00', location: 'Dealership A', status: 'Completed' },
-  ];
-
   useEffect(() => {
-    if (bookings.length === 0) {
-      setBookings(mockBookings);
-    }
+    loadBookings();
   }, []);
+
+  const loadBookings = async () => {
+    try {
+      setIsLoading(true);
+      const data = await fetchTestDriveBookings();
+      setBookings(data);
+    } catch (err) {
+      error('Failed to load bookings');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const timeSlots = ['09:00-10:00', '10:00-11:00', '11:00-12:00', '14:00-15:00', '15:00-16:00', '16:00-17:00'];
 
@@ -79,14 +89,14 @@ const TestDriveBookingPage = () => {
 
       {view === 'list' ? (
         <Card>
-          <DataTable columns={columns} data={bookings} />
+          {isLoading ? (
+            <div className="p-8 text-center">Loading...</div>
+          ) : (
+            <DataTable columns={columns} data={bookings} />
+          )}
         </Card>
       ) : (
-        <Card>
-          <div className="text-center py-12 text-gray-500">
-            Calendar view - Coming soon
-          </div>
-        </Card>
+        <CalendarView bookings={bookings} currentMonth={currentMonth} setCurrentMonth={setCurrentMonth} />
       )}
 
       <Modal isOpen={isBookingModalOpen} onClose={() => { setIsBookingModalOpen(false); setStep(1); }} title="Đặt Lịch Lái Thử" size="lg">
@@ -165,6 +175,108 @@ const TestDriveBookingPage = () => {
         </div>
       </Modal>
     </div>
+  );
+};
+
+// Calendar View Component
+const CalendarView = ({ bookings, currentMonth, setCurrentMonth }) => {
+  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const getBookingsForDate = (date) => {
+    const dateStr = date.toISOString().split('T')[0];
+    return bookings.filter(b => b.date === dateStr);
+  };
+
+  const navigateMonth = (direction) => {
+    setCurrentMonth(prev => {
+      const newDate = new Date(prev);
+      newDate.setMonth(prev.getMonth() + direction);
+      return newDate;
+    });
+  };
+
+  const today = new Date();
+  const isToday = (day) => {
+    return day === today.getDate() &&
+           currentMonth.getMonth() === today.getMonth() &&
+           currentMonth.getFullYear() === today.getFullYear();
+  };
+
+  return (
+    <Card>
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <button
+            onClick={() => navigateMonth(-1)}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+          >
+            <FiChevronLeft className="w-5 h-5" />
+          </button>
+          <h2 className="text-xl font-bold text-gray-800 dark:text-white">
+            {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
+          </h2>
+          <button
+            onClick={() => navigateMonth(1)}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+          >
+            <FiChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 mb-2">
+          {dayNames.map(day => (
+            <div key={day} className="text-center text-sm font-semibold text-gray-600 dark:text-gray-400 py-2">
+              {day}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-1">
+          {Array(firstDayOfMonth).fill(null).map((_, i) => (
+            <div key={`empty-${i}`} className="aspect-square"></div>
+          ))}
+          {Array(daysInMonth).fill(null).map((_, i) => {
+            const day = i + 1;
+            const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+            const dayBookings = getBookingsForDate(date);
+            const isCurrentDay = isToday(day);
+
+            return (
+              <div
+                key={day}
+                className={`aspect-square border border-gray-200 dark:border-gray-700 rounded-lg p-1 ${
+                  isCurrentDay ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-500' : 'bg-white dark:bg-gray-800'
+                }`}
+              >
+                <div className={`text-sm font-medium mb-1 ${isCurrentDay ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}>
+                  {day}
+                </div>
+                <div className="space-y-1 overflow-y-auto max-h-20">
+                  {dayBookings.slice(0, 2).map(booking => (
+                    <div
+                      key={booking.id}
+                      className="text-xs p-1 bg-blue-100 dark:bg-blue-900/30 rounded truncate"
+                      title={`${booking.customerName} - ${booking.vehicle} (${booking.time})`}
+                    >
+                      <div className="font-medium truncate">{booking.customerName}</div>
+                      <div className="text-gray-600 dark:text-gray-400 truncate">{booking.time}</div>
+                    </div>
+                  ))}
+                  {dayBookings.length > 2 && (
+                    <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                      +{dayBookings.length - 2} more
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Card>
   );
 };
 
